@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberLog Analyzer | Cybersecurity Dashboard</title>
+<style>
+:root{--bg:#0b1020;--panel:#131c32;--panel2:#192540;--text:#edf2ff;--muted:#a7b4d0;--line:#2a3858;--purple:#9b87ff;--cyan:#5eead4;--red:#fb7185;--yellow:#fbbf24;--green:#4ade80}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#090e1d,#111b34 60%,#211747);color:var(--text);font-family:Arial,sans-serif;min-height:100vh}
+header{padding:22px 16px;border-bottom:1px solid var(--line);background:#0c1428dd;position:sticky;top:0;z-index:2}
+.wrap{max-width:1100px;margin:auto}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#7c3aed,#06b6d4);display:grid;place-items:center;font-size:22px}
+h1{font-size:21px;margin:0}.sub{color:var(--muted);font-size:13px;margin-top:5px}
+main{max-width:1100px;margin:22px auto;padding:0 14px}.notice{background:#172747;border:1px solid #35517d;padding:12px 14px;border-radius:12px;color:#dbeafe;font-size:13px;line-height:1.5;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.card,.panel{background:linear-gradient(145deg,var(--panel),#101a30);border:1px solid var(--line);border-radius:15px;padding:16px}
+.stat-label{font-size:12px;color:var(--muted)}.stat-value{font-size:27px;font-weight:700;margin-top:8px}.accent{color:var(--cyan)}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}.panel h2{font-size:16px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px;line-height:1.5}
+textarea{width:100%;min-height:220px;resize:vertical;background:#081225;color:#e2e8f0;border:1px solid #344566;border-radius:10px;padding:12px;font:12px/1.55 monospace;outline:none}
+textarea:focus,input:focus{border-color:var(--purple)}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{border:0;border-radius:9px;padding:10px 13px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#8b5cf6,#6366f1);color:white}
+button.secondary{background:#253654;color:#e6eeff;border:1px solid #405477}button:active{transform:scale(.98)}
+.field{display:flex;gap:8px;margin:10px 0}.field input{min-width:0;flex:1;background:#081225;color:white;border:1px solid #344566;border-radius:9px;padding:10px}
+.results{margin-top:14px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.toolbar input,.toolbar select{background:#081225;color:var(--text);border:1px solid #344566;border-radius:8px;padding:9px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#b8c5e0;font-size:11px;text-transform:uppercase}td{overflow-wrap:anywhere}
+.tag{display:inline-block;border-radius:20px;padding:4px 8px;font-size:11px;font-weight:bold}.high{background:#542235;color:#fecdd3}.medium{background:#59451a;color:#fde68a}.low{background:#153f35;color:#a7f3d0}
+.empty{padding:22px;text-align:center;color:var(--muted)}.foot{text-align:center;color:#8493b3;font-size:12px;padding:22px}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.stat-value{font-size:23px}header{position:static}}
+</style>
+</head>
+<body>
+<header><div class="wrap brand"><div class="logo">⌁</div><div><h1>CyberLog Analyzer</h1><div class="sub">Defensive log monitoring · Beginner capstone project</div></div></div></header>
+<main>
+<div class="notice"><b>Privacy & safety:</b> This demo analyzes only the text you enter in this browser. It does not connect to external systems or send logs anywhere. Use sample, synthetic, or authorized logs only. Remove passwords, tokens, personal data, and other secrets before analysis.</div>
+<section class="stats">
+ <div class="card"><div class="stat-label">LOG ENTRIES</div><div class="stat-value" id="total">0</div></div>
+ <div class="card"><div class="stat-label">FAILED LOGINS</div><div class="stat-value" id="failed">0</div></div>
+ <div class="card"><div class="stat-label">ERROR EVENTS</div><div class="stat-value" id="errors">0</div></div>
+ <div class="card"><div class="stat-label">REVIEW ALERTS</div><div class="stat-value accent" id="alerts">0</div></div>
+</section>
+<div class="grid">
+ <section class="panel">
+  <h2>1. Log input</h2>
+  <p class="muted">Paste one event per line. Format: <code>[YYYY-MM-DD HH:MM:SS] LEVEL IP USER message</code></p>
+  <textarea id="logInput" spellcheck="false" placeholder="[2026-12-30 09:00:00] INFO 192.0.2.10 userA Login successful"></textarea>
+  <div class="actions"><button id="analyzeBtn">Analyze logs</button><button class="secondary" id="sampleBtn">Load sample logs</button><button class="secondary" id="clearBtn">Clear</button></div>
+  <p class="muted">Supported levels: INFO, WARN, WARNING, ERROR, CRITICAL. Example IP addresses below are documentation-only sample addresses.</p>
+ </section>
+ <section class="panel">
+  <h2>2. Detection summary</h2>
+  <div id="summary" class="empty">Load sample logs or paste authorized logs, then select Analyze logs.</div>
+  <div class="muted" style="margin-top:12px">Rules used:</div>
+  <ul class="muted"><li>3 or more failed-login events from the same IP → review alert.</li><li>5 or more ERROR/CRITICAL events → review alert.</li><li>WARN/WARNING/CRITICAL events are listed for review.</li></ul>
+  <p class="muted">These are simple educational rules, not proof of an attack and not an AI model.</p>
+ </section>
+</div>
+<section class="panel results">
+ <h2>3. Event details</h2>
+ <div class="toolbar"><input id="searchBox" placeholder="Search events..." aria-label="Search events"><select id="severityFilter" aria-label="Filter severity"><option value="ALL">All levels</option><option>INFO</option><option>WARN</option><option>WARNING</option><option>ERROR</option><option>CRITICAL</option></select><button class="secondary" id="downloadBtn">Download report CSV</button></div>
+ <div style="overflow-x:auto"><table><thead><tr><th>Time</th><th>Level</th><th>IP</th><th>User</th><th>Message</th><th>Review</th></tr></thead><tbody id="eventRows"><tr><td colspan="6" class="empty">No analyzed events yet.</td></tr></tbody></table></div>
+</section>
+<div class="foot">CyberLog Analyzer · Educational defensive security project · Runs locally in your browser</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let events = [], alerts = [];
+const sample = `[2026-12-30 09:00:00] INFO 192.0.2.10 arun Login successful
+[2026-12-30 09:01:12] WARN 192.0.2.20 unknown Failed login attempt
+[2026-12-30 09:01:25] WARN 192.0.2.20 unknown Failed login attempt
+[2026-12-30 09:01:39] ERROR 192.0.2.20 unknown Failed login attempt
+[2026-12-30 09:02:10] INFO 192.0.2.11 priya File opened
+[2026-12-30 09:03:00] ERROR 192.0.2.30 service Database timeout
+[2026-12-30 09:03:15] ERROR 192.0.2.30 service Database timeout
+[2026-12-30 09:03:29] CRITICAL 192.0.2.30 service Service unavailable
+[2026-12-30 09:04:00] INFO 192.0.2.10 arun Logout successful`;
+function parseLine(line, index){
+ const m = line.match(/^\[([^\]]+)\]\s+(INFO|WARN|WARNING|ERROR|CRITICAL)\s+([^\s]+)\s+([^\s]+)\s+(.+)$/i);
+ if(!m) return null;
+ return {time:m[1],level:m[2].toUpperCase(),ip:m[3],user:m[4],message:m[5],line:index+1,review:""};
+}
+function analyze(){
+ const lines=$("logInput").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ events=[]; alerts=[];
+ let invalid=0;
+ lines.forEach((line,i)=>{const e=parseLine(line,i); if(e)events.push(e);else invalid++;});
+ const failedByIp={};
+ events.forEach(e=>{if(/failed\s+login|login\s+failed|authentication\s+failed/i.test(e.message)){failedByIp[e.ip]=(failedByIp[e.ip]||0)+1;e.review="Failed login";}});
+ Object.entries(failedByIp).forEach(([ip,count])=>{if(count>=3)alerts.push({level:"HIGH",text:`${count} failed-login events from ${ip}. Review the source and account activity.`});});
+ const errorCount=events.filter(e=>["ERROR","CRITICAL"].includes(e.level)).length;
+ if(errorCount>=5)alerts.push({level:"MEDIUM",text:`${errorCount} ERROR/CRITICAL events found. Review service health and timestamps.`});
+ events.forEach(e=>{if(["CRITICAL","WARN","WARNING"].includes(e.level)&&!e.review)e.review="Check event";});
+ $("total").textContent=events.length;
+ $("failed").textContent=events.filter(e=>/failed\s+login|login\s+failed|authentication\s+failed/i.test(e.message)).length;
+ $("errors").textContent=errorCount;
+ $("alerts").textContent=alerts.length;
+ const invalidText=invalid?`<p class="muted">${invalid} line(s) did not match the required format and were skipped.</p>`:"";
+ $("summary").innerHTML=(alerts.length?alerts.map(a=>`<p><span class="tag ${a.level==="HIGH"?"high":"medium"}">${a.level}</span> ${escapeHtml(a.text)}</p>`).join(""):"<p><span class='tag low'>NO RULE ALERTS</span> No configured threshold was reached.</p>")+invalidText;
+ render();
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function render(){
+ const q=$("searchBox").value.toLowerCase(), f=$("severityFilter").value;
+ const filtered=events.filter(e=>(f==="ALL"||e.level===f)&&[e.time,e.level,e.ip,e.user,e.message].join(" ").toLowerCase().includes(q));
+ $("eventRows").innerHTML=filtered.length?filtered.map(e=>`<tr><td>${escapeHtml(e.time)}</td><td>${escapeHtml(e.level)}</td><td>${escapeHtml(e.ip)}</td><td>${escapeHtml(e.user)}</td><td>${escapeHtml(e.message)}</td><td>${e.review?`<span class="tag ${e.level==="CRITICAL"?"high":"medium"}">${escapeHtml(e.review)}</span>`:"—"}</td></tr>`).join(""):`<tr><td colspan="6" class="empty">No matching events.</td></tr>`;
+}
+$("analyzeBtn").addEventListener("click",analyze);
+$("sampleBtn").addEventListener("click",()=>{$("logInput").value=sample;analyze();});
+$("clearBtn").addEventListener("click",()=>{$("logInput").value="";events=[];alerts=[];["total","failed","errors","alerts"].forEach(id=>$(id).textContent="0");$("summary").textContent="Input cleared.";render();});
+$("searchBox").addEventListener("input",render);$("severityFilter").addEventListener("change",render);
+$("downloadBtn").addEventListener("click",()=>{
+ if(!events.length){alert("Analyze some logs first.");return;}
+ const rows=[["Time","Level","IP","User","Message","Review"],...events.map(e=>[e.time,e.level,e.ip,e.user,e.message,e.review])];
+ const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="cyberlog-analysis-report.csv";a.click();URL.revokeObjectURL(url);
+});
+</script>
+</body>
+</html>
